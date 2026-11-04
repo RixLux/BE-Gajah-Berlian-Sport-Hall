@@ -1,0 +1,283 @@
+# 📋 Development Plan & Phase Checklist — Gajah Berlian Sport Hall Backend
+
+This document breaks down the end-to-end backend development into distinct, sequential phases following **Clean Architecture** and the architectural blueprints in [`Plan.md`](file:///home/awchan/Project/TechnoEnterpreneurship/Gajah-Berlian-Sport-Hall/BE-Gajah-Berlian-Sport-Hall/Plan.md) and [`Rules.md`](file:///home/awchan/Project/TechnoEnterpreneurship/Gajah-Berlian-Sport-Hall/BE-Gajah-Berlian-Sport-Hall/Rules.md).
+
+---
+
+## 🧭 Progress Dashboard
+
+- [x] **Phase 0: Workspace Setup & Dependency Installation** *(Completed)*
+- [x] **Phase 1: Database, PostGIS & Infrastructure Skeleton** *(Completed)*
+- [ ] **Phase 2: Core Domain Layer (Layer 1 — Entities, Value Objects & Ports)**
+- [ ] **Phase 3: Application Layer & Use Cases (Layer 2 — Business Logic & Interfaces)**
+- [ ] **Phase 4: Infrastructure Adapters (Layer 3 — Prisma, Redis, Midtrans & Mapbox)**
+- [ ] **Phase 5: Presentation Layer (Layer 4 — HTTP Controllers, Guards & Webhooks)**
+- [ ] **Phase 6: Concurrency Safety, Expiration Crons & Frontend Integration**
+- [ ] **Phase 7: Comprehensive Testing, Security Hardening & Deployment**
+
+---
+
+## 📦 Phase 0: Workspace Setup & Dependency Installation *(Completed)*
+
+- [x] Initialize backend repository structure, `package.json`, `tsconfig.json`, and `nest-cli.json`.
+- [x] Configure TypeScript paths (`@core/*`, `@infrastructure/*`, `@presentation/*`).
+- [x] Install runtime dependencies: `@nestjs/*`, `@prisma/client`, `ioredis`, `redlock`, `midtrans-client`, `bcryptjs`, `class-validator`.
+- [x] Install dev dependencies: `@nestjs/cli`, `prisma`, `typescript`, `jest`, `supertest`.
+- [x] Create initial Clean Architecture folder hierarchy in `src/`.
+- [x] Create `docker-compose.yml` for PostgreSQL (with PostGIS) and Redis.
+- [x] Create `.env.example` with standard environment configurations.
+- [x] Verify basic NestJS bootstrap and compilation (`npm run build`).
+
+---
+
+## 🗄️ Phase 1: Database, PostGIS & Infrastructure Skeleton *(Completed)*
+
+**Goal:** Establish local containerized datastores, run initial Prisma migrations, enable PostGIS and GiST exclusion constraints, and seed initial venue data.
+
+### Tasks
+- [x] **1.1 Local Datastores Startup & Config**
+  - [x] Configure PostgreSQL with PostGIS (`postgis/postgis:16-3.4-alpine`) and Redis (`redis:7-alpine`) via `docker-compose.yml`.
+  - [x] Setup `.env.example` with database connection and credentials.
+- [x] **1.2 Database Migrations & Constraints**
+  - [x] Generate initial schema DDL and migrations directory structure.
+  - [x] Implement custom SQL migration (`20261104000000_init_schema/migration.sql`) including:
+    - [x] PostGIS spatial geometry column (`location geometry(Point, 4326)`) and GiST spatial index on `venues`.
+    - [x] `btree_gist` extension and `no_overlapping_bookings` GiST range exclusion constraint (`tstzrange`) on `bookings`.
+  - [x] Generate and sync Prisma Client with PostgreSQL extension preview features enabled.
+- [x] **1.3 Database Seed Script & Service**
+  - [x] Create `prisma/seed.ts`:
+    - [x] Seed default admin user (`admin@gajahberlian.com` with `ADMIN` role).
+    - [x] Seed demo customer user (`customer@demo.com` with `CUSTOMER` role).
+    - [x] Seed primary venue (*Gajah Berlian Sport Hall*) with operating hours (08:00–22:00) and coordinates.
+    - [x] Seed 2 badminton courts (*Lapangan 1* & *Lapangan 2*) with standard rate (Rp40.000/hr).
+  - [x] Configure `seed` command in `package.json`.
+  - [x] Implement `PrismaService` and `PrismaModule` with connection lifecycle hooks.
+
+---
+
+## 💎 Phase 2: Core Domain Layer (Layer 1 — Enterprise Business Rules)
+
+**Goal:** Implement pure TypeScript entities, value objects, exceptions, and repository port interfaces without any external framework dependencies.
+
+### Tasks
+- [ ] **2.1 Domain Common Building Blocks (`src/core/domain/common`)**
+  - [ ] Implement `Entity<T>` abstract base class with ID equality.
+  - [ ] Implement `ValueObject<T>` abstract base class for structural equality.
+  - [ ] Implement `DomainException` base class.
+- [ ] **2.2 User Domain (`src/core/domain/user`)**
+  - [ ] Create `User` entity with role checking (`isAdmin()`, `isCustomer()`).
+  - [ ] Create `Email` value object with regex validation.
+  - [ ] Create `IUserRepository` port interface (`findById`, `findByEmail`, `save`).
+- [ ] **2.3 Venue & Court Domain (`src/core/domain/court`)**
+  - [ ] Create `Venue` entity with `isWithinOperatingHours(startHour, endHour)` validation.
+  - [ ] Create `Court` entity with hourly rate validation.
+  - [ ] Create `TimeSlot` value object representing `(date, startHour, duration, endHour)`.
+  - [ ] Create `ICourtRepository` port interface.
+  - [ ] Create `IVenueRepository` port interface.
+- [ ] **2.4 Booking Domain (`src/core/domain/booking`)**
+  - [ ] Create `Booking` aggregate root with domain methods:
+    - [ ] `Booking.create(...)` factory validating duration (1–4 hours) and operating window ($\le 22:00$).
+    - [ ] `booking.confirmPayment()` (transitions from `PENDING_PAYMENT` to `CONFIRMED`).
+    - [ ] `booking.markExpired()` (transitions to `EXPIRED`).
+    - [ ] `booking.cancel(reason)` (transitions to `CANCELLED`).
+  - [ ] Create `BookingCode` value object generating human-readable codes (`GB-YYYYMMDD-XXXX`).
+  - [ ] Create `BookingStatus` enum.
+  - [ ] Create domain exceptions: `InvalidBookingDurationException`, `BookingExpiredException`, `CourtSlotUnavailableException`.
+  - [ ] Create `IBookingRepository` port interface.
+- [ ] **2.5 Payment Domain (`src/core/domain/payment`)**
+  - [ ] Create `Payment` entity with state transitions (`pending`, `settlement`, `expire`, `deny`, `cancel`).
+  - [ ] Create `PaymentMethod` value object.
+  - [ ] Create `IPaymentRepository` port interface.
+- [ ] **2.6 Domain Unit Tests**
+  - [ ] Unit tests for `Booking` invariant enforcement (prevent duration $> 4$, end time $> 22$, past dates).
+  - [ ] Unit tests for `TimeSlot` overlap detection.
+  - [ ] Unit tests for `User` and `Email` value objects.
+
+---
+
+## ⚙️ Phase 3: Application Layer & Use Cases (Layer 2 — Application Business Rules)
+
+**Goal:** Implement use cases, application query/command objects, DTOs, and declare outbound port interfaces for infrastructure services.
+
+### Tasks
+- [ ] **3.1 Outbound Port Interfaces (`src/core/application/ports`)**
+  - [ ] Create `ILockManager` interface: `acquireLock(key, ttlMs)` and `releaseLock(key, token)`.
+  - [ ] Create `IPaymentGateway` interface: `createTransaction(params)` and `verifyWebhookSignature(payload)`.
+  - [ ] Create `ITokenService` interface: `generateTokens(user)` and `verifyAccessToken(token)`.
+  - [ ] Create `IPasswordHasher` interface: `hash(password)` and `compare(plain, hashed)`.
+  - [ ] Create `IGeocodingService` interface: `findNearby(lat, lng, radiusKm)`.
+- [ ] **3.2 Authentication Use Cases (`src/core/application/auth`)**
+  - [ ] `RegisterCustomerUseCase`: Validate unique email, hash password, create user entity, persist.
+  - [ ] `LoginUseCase`: Authenticate credentials, issue access & refresh tokens.
+  - [ ] `RefreshTokenUseCase`: Verify refresh token and issue new token pair.
+  - [ ] `GetCurrentUserQuery`: Return sanitized user profile and roles.
+- [ ] **3.3 Court & Availability Use Cases (`src/core/application/availability`)**
+  - [ ] `GetCourtsQuery`: List active courts for venue.
+  - [ ] `CheckAvailabilityQuery`:
+    - [ ] Fetch operational hours (08:00–22:00).
+    - [ ] Fetch existing active bookings (`PENDING_PAYMENT`, `CONFIRMED`) and maintenance blocks for the date.
+    - [ ] Check active Redis holds for pending checkouts.
+    - [ ] Return slot matrix: array of hourly slots with availability flags and blocked reasons.
+- [ ] **3.4 Booking Engine Use Cases (`src/core/application/booking`)**
+  - [ ] `CreateBookingReservationUseCase`:
+    - [ ] Acquire Redis distributed lock for requested slot (`lock:court:{courtId}:{date}:{hour}`).
+    - [ ] Verify court existence and operating hours.
+    - [ ] Verify slot availability in database.
+    - [ ] Calculate server-side total: `(hourlyRate * duration) + serviceFee (Rp2.000)`.
+    - [ ] Persist booking with status `PENDING_PAYMENT` and `expiresAt = now + 15 minutes`.
+    - [ ] Set 15-minute Redis reservation hold.
+    - [ ] Release Redis lock.
+  - [ ] `GetBookingByCodeQuery`: Retrieve booking receipt and payment state.
+  - [ ] `GetCustomerBookingsQuery`: Retrieve authenticated user's booking history.
+  - [ ] `CancelBookingUseCase`: Cancel pending booking and release held slot.
+- [ ] **3.5 Payment & Webhook Use Cases (`src/core/application/payment`)**
+  - [ ] `CreatePaymentSessionUseCase`:
+    - [ ] Verify booking is in `PENDING_PAYMENT` and not expired.
+    - [ ] Request Snap token / QRIS payload from `IPaymentGateway`.
+    - [ ] Create and save `Payment` entity.
+  - [ ] `ProcessMidtransWebhookUseCase`:
+    - [ ] Verify SHA-512 cryptographic signature.
+    - [ ] Check idempotency via `WebhookEventLog`.
+    - [ ] Transition `Payment` and `Booking` statuses accordingly.
+  - [ ] `CheckPaymentStatusQuery`: Retrieve current payment state.
+- [ ] **3.6 Admin Management Use Cases (`src/core/application/admin`)**
+  - [ ] `GetAdminDashboardStatsQuery`: Compute total bookings, revenue, and occupancy rate.
+  - [ ] `GetAdminCourtScheduleQuery`: Return calendar view of all bookings for a date.
+  - [ ] `CreateMaintenanceBlockUseCase`: Block court for maintenance.
+  - [ ] `DeleteMaintenanceBlockUseCase`: Remove maintenance block.
+  - [ ] `ManualBookingOverrideUseCase`: Staff manual booking / cash settlement override.
+- [ ] **3.7 Application Unit Tests**
+  - [ ] Test `CreateBookingReservationUseCase` with mock repository and mock lock manager.
+  - [ ] Test `ProcessMidtransWebhookUseCase` status transitions with mock payment gateway.
+
+---
+
+## 🔌 Phase 4: Infrastructure Adapters (Layer 3 — Implementation)
+
+**Goal:** Implement database persistence with Prisma, distributed locking with Redis, Midtrans payment gateway, Mapbox geocoding, and JWT auth.
+
+### Tasks
+- [ ] **4.1 Prisma Repositories & Database Service (`src/infrastructure/database`)**
+  - [ ] Implement `PrismaService` managing database lifecycle and connection pooling.
+  - [ ] Implement `PrismaBookingRepository` (with domain entity mappers).
+  - [ ] Implement `PrismaCourtRepository` and `PrismaVenueRepository`.
+  - [ ] Implement `PrismaUserRepository` and `PrismaPaymentRepository`.
+  - [ ] Implement raw SQL query helpers for PostGIS distance and GiST range checks.
+- [ ] **4.2 Redis Cache & Distributed Lock (`src/infrastructure/cache`)**
+  - [ ] Implement `RedisService` wrapping `ioredis`.
+  - [ ] Implement `RedisLockManager` (implementing `ILockManager` using atomic SETNX with TTL).
+  - [ ] Implement `RedisSlotHoldManager` (managing 15-minute temporary slot keys).
+- [ ] **4.3 Payment Gateway Integration (`src/infrastructure/payment`)**
+  - [ ] Implement `MidtransPaymentGateway` (implementing `IPaymentGateway`):
+    - [ ] Configure Midtrans Snap and Core API client with Sandbox/Production keys.
+    - [ ] Implement `createSnapTransaction(...)` passing court items and customer details.
+    - [ ] Implement `verifySignature(orderId, statusCode, grossAmount, signatureKey)` using `crypto.createHash('sha512')`.
+- [ ] **4.4 Security & Token Adapters (`src/infrastructure/auth`)**
+  - [ ] Implement `JwtTokenService` (implementing `ITokenService`).
+  - [ ] Implement `BcryptPasswordHasher` (implementing `IPasswordHasher` using `bcryptjs`).
+- [ ] **4.5 Geospatial Adapter (`src/infrastructure/geocoding`)**
+  - [ ] Implement `MapboxGeocodingService` for reverse geocoding addresses and coordinates.
+- [ ] **4.6 Infrastructure Integration Tests**
+  - [ ] Integration tests verifying `PrismaBookingRepository` saves and queries correctly.
+  - [ ] Integration tests verifying `RedisLockManager` acquires and releases locks properly.
+
+---
+
+## 🌐 Phase 5: Presentation Layer (Layer 4 — HTTP Controllers, Guards & Webhooks)
+
+**Goal:** Expose RESTful endpoints conforming strictly to the frontend contract, enforce DTO validations, configure security guards, and format responses.
+
+### Tasks
+- [ ] **5.1 Common HTTP Infrastructure (`src/presentation/http/common`)**
+  - [ ] Implement `AllExceptionsFilter` translating domain exceptions into RFC 7807 responses.
+  - [ ] Implement `ResponseInterceptor` wrapping responses in standard envelope `{ success: true, data: ... }`.
+  - [ ] Implement `LoggingInterceptor` logging method, path, status, and execution duration.
+  - [ ] Implement `@CurrentUser()` custom parameter decorator.
+  - [ ] Implement `@Roles(...)` metadata decorator.
+- [ ] **5.2 Security Guards (`src/presentation/http/guards`)**
+  - [ ] Implement `JwtAuthGuard` protecting authenticated routes.
+  - [ ] Implement `RolesGuard` enforcing `ADMIN` or `STAFF` permissions.
+- [ ] **5.3 Controllers & DTOs (`src/presentation/http/controllers`)**
+  - [ ] **Auth Controller (`/api/v1/auth`)**:
+    - [ ] `POST /register`: `RegisterRequestDto` $\rightarrow$ User profile.
+    - [ ] `POST /login`: `LoginRequestDto` $\rightarrow$ JWT tokens + user profile.
+    - [ ] `POST /refresh`: `RefreshTokenDto` $\rightarrow$ New access token.
+    - [ ] `GET /me`: Authenticated profile.
+  - [ ] **Venues & Courts Controller (`/api/v1/venues`, `/api/v1/courts`)**:
+    - [ ] `GET /venues`: List venues.
+    - [ ] `GET /venues/nearby`: Query by latitude, longitude, and radius.
+    - [ ] `GET /venues/:slug`: Detailed venue profile.
+    - [ ] `GET /courts`: List courts by venue.
+  - [ ] **Availability Controller (`/api/v1/availability`)**:
+    - [ ] `GET /availability`: Validate query parameters (`courtId`, `date`, `duration`). Return slot availability matrix.
+  - [ ] **Booking Controller (`/api/v1/bookings`, `/api/v1/me/bookings`)**:
+    - [ ] `POST /bookings`: `CreateBookingDto` $\rightarrow$ Pending reservation with booking code and breakdown.
+    - [ ] `GET /bookings/:bookingCode`: Retrieve booking details and receipt.
+    - [ ] `GET /me/bookings`: Authenticated customer booking history.
+    - [ ] `POST /bookings/:bookingCode/cancel`: Cancel booking.
+  - [ ] **Payment Controller (`/api/v1/payments`)**:
+    - [ ] `POST /bookings/:bookingCode/payment`: Generate Snap token / QRIS payload.
+    - [ ] `GET /payments/:paymentId/status`: Check current payment status.
+  - [ ] **Midtrans Webhook Controller (`/api/v1/payments/webhook`)**:
+    - [ ] `POST /payments/webhook`: Handle asynchronous Midtrans server notification.
+  - [ ] **Admin Controller (`/api/v1/admin`)**:
+    - [ ] `GET /admin/dashboard/metrics`: Metrics and daily statistics.
+    - [ ] `GET /admin/schedules`: Daily court calendar.
+    - [ ] `POST /admin/schedules/maintenance`: Create maintenance blackout slot.
+    - [ ] `DELETE /admin/schedules/maintenance/:id`: Remove maintenance slot.
+    - [ ] `POST /admin/bookings/manual`: Create walk-in offline booking.
+- [ ] **5.4 Swagger / OpenAPI Documentation**
+  - [ ] Configure `@nestjs/swagger` in `src/main.ts` with tags, bearer auth, and interactive sandbox at `/api/docs`.
+
+---
+
+## ⚡ Phase 6: Concurrency Safety, Expiration Crons & Frontend Integration
+
+**Goal:** Implement automated background cleanup for stale reservations, test high-concurrency race conditions, and verify seamless interoperability with the frontend React application.
+
+### Tasks
+- [ ] **6.1 Background Scheduler for Stale Bookings**
+  - [ ] Configure `@nestjs/schedule` module.
+  - [ ] Implement `BookingExpirationScheduler`:
+    - [ ] Run every 60 seconds.
+    - [ ] Find bookings with status `PENDING_PAYMENT` and `expiresAt < NOW()`.
+    - [ ] Update status to `EXPIRED`.
+    - [ ] Evict associated Redis hold keys.
+- [ ] **6.2 Double-Booking Race Condition Stress Test**
+  - [ ] Write concurrency integration test script launching 10 concurrent booking requests for the exact same court slot.
+  - [ ] Verify that exactly **1** booking succeeds (`201 Created`) and the remaining 9 return `409 Conflict`.
+  - [ ] Verify that PostgreSQL exclusion constraint prevents duplicate active records in the database.
+- [ ] **6.3 Frontend Contract & CORS Verification**
+  - [ ] Set up frontend `.env.local` to point `VITE_API_BASE_URL` to `http://localhost:3000/api/v1`.
+  - [ ] Verify CORS preflight and credentials handling between frontend (`localhost:5173`) and backend.
+  - [ ] Connect and verify frontend booking flow:
+    - [ ] Selection of date and court slot.
+    - [ ] Form submission and draft reservation.
+    - [ ] QRIS display from backend payment token.
+    - [ ] Webhook simulated callback confirming booking.
+    - [ ] View receipt in booking confirmation and customer history.
+
+---
+
+## 🛡️ Phase 7: Comprehensive Testing, Security Hardening & Deployment
+
+**Goal:** Complete test suites across all layers, harden application security, prepare Docker production container, and establish deployment pipelines.
+
+### Tasks
+- [ ] **7.1 Comprehensive Testing Suite**
+  - [ ] Run full unit test suite (`npm run test:cov`) and verify $\ge 85\%$ coverage on domain and application layers.
+  - [ ] Run E2E test suite (`npm run test:e2e`) verifying the full booking lifecycle.
+  - [ ] Run ESLint and Prettier checks (`npm run lint`, `npm run format`).
+- [ ] **7.2 Security Hardening**
+  - [ ] Install and configure `helmet` for secure HTTP headers.
+  - [ ] Configure `@nestjs/throttler` rate limiting:
+    - [ ] Global: 100 requests / minute.
+    - [ ] Sensitive endpoints (Auth, Booking Creation): 5–10 requests / minute.
+  - [ ] Environment variable validation using Joi / Zod schema during bootstrap.
+- [ ] **7.3 Healthcheck & Observability**
+  - [ ] Add `/api/v1/health` endpoint reporting database and Redis ping status.
+  - [ ] Configure structured JSON logging.
+- [ ] **7.4 Production Containerization & Deployment**
+  - [ ] Create optimized multi-stage `Dockerfile` (build stage, runtime stage with non-root user).
+  - [ ] Create `.dockerignore` excluding tests, logs, and development dependencies.
+  - [ ] Create Railway / Docker Compose production deployment guide.
