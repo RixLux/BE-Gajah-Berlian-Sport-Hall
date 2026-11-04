@@ -8,7 +8,7 @@ This document breaks down the end-to-end backend development into distinct, sequ
 
 - [x] **Phase 0: Workspace Setup & Dependency Installation** *(Completed)*
 - [x] **Phase 1: Database, PostGIS & Infrastructure Skeleton** *(Completed)*
-- [ ] **Phase 2: Core Domain Layer (Layer 1 — Entities, Value Objects & Ports)**
+- [x] **Phase 2: Core Domain Layer (Layer 1 — Entities, Value Objects & Ports)** *(Completed)*
 - [ ] **Phase 3: Application Layer & Use Cases (Layer 2 — Business Logic & Interfaces)**
 - [ ] **Phase 4: Infrastructure Adapters (Layer 3 — Prisma, Redis, Midtrans & Mapbox)**
 - [ ] **Phase 5: Presentation Layer (Layer 4 — HTTP Controllers, Guards & Webhooks)**
@@ -55,43 +55,44 @@ This document breaks down the end-to-end backend development into distinct, sequ
 
 ---
 
-## 💎 Phase 2: Core Domain Layer (Layer 1 — Enterprise Business Rules)
+## 💎 Phase 2: Core Domain Layer (Layer 1 — Enterprise Business Rules) *(Completed)*
 
 **Goal:** Implement pure TypeScript entities, value objects, exceptions, and repository port interfaces without any external framework dependencies.
 
 ### Tasks
-- [ ] **2.1 Domain Common Building Blocks (`src/core/domain/common`)**
-  - [ ] Implement `Entity<T>` abstract base class with ID equality.
-  - [ ] Implement `ValueObject<T>` abstract base class for structural equality.
-  - [ ] Implement `DomainException` base class.
-- [ ] **2.2 User Domain (`src/core/domain/user`)**
-  - [ ] Create `User` entity with role checking (`isAdmin()`, `isCustomer()`).
-  - [ ] Create `Email` value object with regex validation.
-  - [ ] Create `IUserRepository` port interface (`findById`, `findByEmail`, `save`).
-- [ ] **2.3 Venue & Court Domain (`src/core/domain/court`)**
-  - [ ] Create `Venue` entity with `isWithinOperatingHours(startHour, endHour)` validation.
-  - [ ] Create `Court` entity with hourly rate validation.
-  - [ ] Create `TimeSlot` value object representing `(date, startHour, duration, endHour)`.
-  - [ ] Create `ICourtRepository` port interface.
-  - [ ] Create `IVenueRepository` port interface.
-- [ ] **2.4 Booking Domain (`src/core/domain/booking`)**
-  - [ ] Create `Booking` aggregate root with domain methods:
-    - [ ] `Booking.create(...)` factory validating duration (1–4 hours) and operating window ($\le 22:00$).
-    - [ ] `booking.confirmPayment()` (transitions from `PENDING_PAYMENT` to `CONFIRMED`).
-    - [ ] `booking.markExpired()` (transitions to `EXPIRED`).
-    - [ ] `booking.cancel(reason)` (transitions to `CANCELLED`).
-  - [ ] Create `BookingCode` value object generating human-readable codes (`GB-YYYYMMDD-XXXX`).
-  - [ ] Create `BookingStatus` enum.
-  - [ ] Create domain exceptions: `InvalidBookingDurationException`, `BookingExpiredException`, `CourtSlotUnavailableException`.
-  - [ ] Create `IBookingRepository` port interface.
-- [ ] **2.5 Payment Domain (`src/core/domain/payment`)**
-  - [ ] Create `Payment` entity with state transitions (`pending`, `settlement`, `expire`, `deny`, `cancel`).
-  - [ ] Create `PaymentMethod` value object.
-  - [ ] Create `IPaymentRepository` port interface.
-- [ ] **2.6 Domain Unit Tests**
-  - [ ] Unit tests for `Booking` invariant enforcement (prevent duration $> 4$, end time $> 22$, past dates).
-  - [ ] Unit tests for `TimeSlot` overlap detection.
-  - [ ] Unit tests for `User` and `Email` value objects.
+- [x] **2.1 Domain Common Building Blocks (`src/core/domain/common`)**
+  - [x] Implement `Entity<T>` abstract base class with ID equality.
+  - [x] Implement `ValueObject<T>` abstract base class for structural equality.
+  - [x] Implement `DomainException` base class.
+- [x] **2.2 User Domain (`src/core/domain/user`)**
+  - [x] Create `User` entity with role checking (`isAdmin()`, `isCustomer()`).
+  - [x] Create `Email` value object with regex validation.
+  - [x] Create `IUserRepository` port interface (`findById`, `findByEmail`, `save`).
+- [x] **2.3 Venue & Court Domain (`src/core/domain/court`)**
+  - [x] Create `Venue` entity with `isWithinOperatingHours(startHour, endHour)` validation.
+  - [x] Create `Court` entity with hourly rate validation.
+  - [x] Create `TimeSlot` value object representing `(date, startHour, duration, endHour)`.
+  - [x] Create `ICourtRepository` port interface.
+  - [x] Create `IVenueRepository` port interface.
+- [x] **2.4 Booking Domain (`src/core/domain/booking`)**
+  - [x] Create `Booking` aggregate root with domain methods:
+    - [x] `Booking.create(...)` factory validating duration (1–4 hours) and operating window ($\le 22:00$).
+    - [x] `booking.confirmPayment()` (transitions from `PENDING_PAYMENT` to `CONFIRMED`).
+    - [x] `booking.markExpired()` (transitions to `EXPIRED`).
+    - [x] `booking.cancel(reason)` (transitions to `CANCELLED`).
+  - [x] Create `BookingCode` value object generating human-readable codes (`GB-YYYYMMDD-XXXX`).
+  - [x] Create `BookingStatus` enum.
+  - [x] Create domain exceptions: `InvalidBookingDurationException`, `BookingExpiredException`, `CourtSlotUnavailableException`.
+  - [x] Create `IBookingRepository` port interface.
+- [x] **2.5 Payment Domain (`src/core/domain/payment`)**
+  - [x] Create `Payment` entity with state transitions (`pending`, `settlement`, `expire`, `deny`, `cancel`).
+  - [x] Create `PaymentMethod` value object.
+  - [x] Create `IPaymentRepository` port interface.
+- [x] **2.6 Domain Unit Tests**
+  - [x] Unit tests for `Booking` invariant enforcement (prevent duration $> 4$, end time $> 22$, past dates).
+  - [x] Unit tests for `TimeSlot` overlap detection.
+  - [x] Unit tests for `User` and `Email` value objects.
+  - [x] Verified 100% pass across all 37 test cases in 4 test suites.
 
 ---
 
