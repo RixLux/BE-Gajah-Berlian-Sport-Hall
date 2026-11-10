@@ -1,0 +1,14 @@
+node_modules
+dist
+coverage
+test
+.git
+.gitignore
+*.log
+.env
+.env.local
+.DS_Store
+README.md
+dev-plan.md
+Plan.md
+Rules.md

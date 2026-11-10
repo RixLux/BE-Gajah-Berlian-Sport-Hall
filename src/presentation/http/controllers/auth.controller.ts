@@ -1,5 +1,6 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Inject, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { IUserRepository, USER_REPOSITORY } from '../../../core/domain/user/ports/IUserRepository';
 import { IPasswordHasher, PASSWORD_HASHER } from '../../../core/application/ports/IPasswordHasher';
 import { ITokenService, TOKEN_SERVICE, TokenPayload } from '../../../core/application/ports/ITokenService';
@@ -46,6 +47,7 @@ export class AuthController {
     this.getCurrentUserQuery = new GetCurrentUserQuery(this.userRepository);
   }
 
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post('register')
   @ApiOperation({ summary: 'Register a new customer account' })
   @ApiResponse({ status: 201, description: 'Customer registered successfully' })
@@ -53,6 +55,7 @@ export class AuthController {
     return this.registerUseCase.execute(dto);
   }
 
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Authenticate user with email and password' })

@@ -2,6 +2,7 @@ import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './presentation/http/common/AllExceptionsFilter';
 import { ResponseInterceptor } from './presentation/http/common/ResponseInterceptor';
@@ -9,6 +10,14 @@ import { ResponseInterceptor } from './presentation/http/common/ResponseIntercep
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const configService = app.get(ConfigService);
+
+  // Helmet Security Headers
+  app.use(
+    helmet({
+      contentSecurityPolicy: process.env.NODE_ENV === 'production' ? undefined : false,
+      crossOriginEmbedderPolicy: false,
+    }),
+  );
 
   const prefix = configService.get<string>('API_PREFIX', 'api/v1');
   app.setGlobalPrefix(prefix);

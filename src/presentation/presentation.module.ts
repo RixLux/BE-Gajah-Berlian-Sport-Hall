@@ -8,12 +8,14 @@ import { CustomerBookingsController } from './http/controllers/customer-bookings
 import { PaymentController } from './http/controllers/payment.controller';
 import { MidtransWebhookController } from './webhooks/midtrans-webhook.controller';
 import { AdminController } from './http/controllers/admin.controller';
+import { HealthController } from './http/controllers/health.controller';
 import { JwtAuthGuard } from './http/guards/JwtAuthGuard';
 import { OptionalJwtAuthGuard } from './http/guards/OptionalJwtAuthGuard';
 import { RolesGuard } from './http/guards/RolesGuard';
 
 @Module({
   controllers: [
+    HealthController,
     AuthController,
     VenuesController,
     CourtsController,
