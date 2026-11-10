@@ -1,6 +1,9 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { PrismaModule } from '@infrastructure/database/prisma/prisma.module';
+import { DatabaseModule } from './infrastructure/database/database.module';
+import { CacheModule } from './infrastructure/cache/cache.module';
+import { PaymentInfrastructureModule } from './infrastructure/payment/payment.module';
+import { AuthInfrastructureModule } from './infrastructure/auth/auth-infrastructure.module';
 
 @Module({
   imports: [
@@ -8,7 +11,10 @@ import { PrismaModule } from '@infrastructure/database/prisma/prisma.module';
       isGlobal: true,
       envFilePath: ['.env', '.env.local'],
     }),
-    PrismaModule,
+    DatabaseModule,
+    CacheModule,
+    PaymentInfrastructureModule,
+    AuthInfrastructureModule,
   ],
   controllers: [],
   providers: [],
