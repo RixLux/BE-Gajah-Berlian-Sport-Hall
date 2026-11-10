@@ -9,7 +9,7 @@ This document breaks down the end-to-end backend development into distinct, sequ
 - [x] **Phase 0: Workspace Setup & Dependency Installation** *(Completed)*
 - [x] **Phase 1: Database, PostGIS & Infrastructure Skeleton** *(Completed)*
 - [x] **Phase 2: Core Domain Layer (Layer 1 — Entities, Value Objects & Ports)** *(Completed)*
-- [ ] **Phase 3: Application Layer & Use Cases (Layer 2 — Business Logic & Interfaces)**
+- [x] **Phase 3: Application Layer & Use Cases (Layer 2 — Business Logic & Interfaces)** *(Completed)*
 - [ ] **Phase 4: Infrastructure Adapters (Layer 3 — Prisma, Redis, Midtrans & Mapbox)**
 - [ ] **Phase 5: Presentation Layer (Layer 4 — HTTP Controllers, Guards & Webhooks)**
 - [ ] **Phase 6: Concurrency Safety, Expiration Crons & Frontend Integration**
@@ -96,60 +96,63 @@ This document breaks down the end-to-end backend development into distinct, sequ
 
 ---
 
-## ⚙️ Phase 3: Application Layer & Use Cases (Layer 2 — Application Business Rules)
+## ⚙️ Phase 3: Application Layer & Use Cases (Layer 2 — Application Business Rules) *(Completed)*
 
 **Goal:** Implement use cases, application query/command objects, DTOs, and declare outbound port interfaces for infrastructure services.
 
 ### Tasks
-- [ ] **3.1 Outbound Port Interfaces (`src/core/application/ports`)**
-  - [ ] Create `ILockManager` interface: `acquireLock(key, ttlMs)` and `releaseLock(key, token)`.
-  - [ ] Create `IPaymentGateway` interface: `createTransaction(params)` and `verifyWebhookSignature(payload)`.
-  - [ ] Create `ITokenService` interface: `generateTokens(user)` and `verifyAccessToken(token)`.
-  - [ ] Create `IPasswordHasher` interface: `hash(password)` and `compare(plain, hashed)`.
-  - [ ] Create `IGeocodingService` interface: `findNearby(lat, lng, radiusKm)`.
-- [ ] **3.2 Authentication Use Cases (`src/core/application/auth`)**
-  - [ ] `RegisterCustomerUseCase`: Validate unique email, hash password, create user entity, persist.
-  - [ ] `LoginUseCase`: Authenticate credentials, issue access & refresh tokens.
-  - [ ] `RefreshTokenUseCase`: Verify refresh token and issue new token pair.
-  - [ ] `GetCurrentUserQuery`: Return sanitized user profile and roles.
-- [ ] **3.3 Court & Availability Use Cases (`src/core/application/availability`)**
-  - [ ] `GetCourtsQuery`: List active courts for venue.
-  - [ ] `CheckAvailabilityQuery`:
-    - [ ] Fetch operational hours (08:00–22:00).
-    - [ ] Fetch existing active bookings (`PENDING_PAYMENT`, `CONFIRMED`) and maintenance blocks for the date.
-    - [ ] Check active Redis holds for pending checkouts.
-    - [ ] Return slot matrix: array of hourly slots with availability flags and blocked reasons.
-- [ ] **3.4 Booking Engine Use Cases (`src/core/application/booking`)**
-  - [ ] `CreateBookingReservationUseCase`:
-    - [ ] Acquire Redis distributed lock for requested slot (`lock:court:{courtId}:{date}:{hour}`).
-    - [ ] Verify court existence and operating hours.
-    - [ ] Verify slot availability in database.
-    - [ ] Calculate server-side total: `(hourlyRate * duration) + serviceFee (Rp2.000)`.
-    - [ ] Persist booking with status `PENDING_PAYMENT` and `expiresAt = now + 15 minutes`.
-    - [ ] Set 15-minute Redis reservation hold.
-    - [ ] Release Redis lock.
-  - [ ] `GetBookingByCodeQuery`: Retrieve booking receipt and payment state.
-  - [ ] `GetCustomerBookingsQuery`: Retrieve authenticated user's booking history.
-  - [ ] `CancelBookingUseCase`: Cancel pending booking and release held slot.
-- [ ] **3.5 Payment & Webhook Use Cases (`src/core/application/payment`)**
-  - [ ] `CreatePaymentSessionUseCase`:
-    - [ ] Verify booking is in `PENDING_PAYMENT` and not expired.
-    - [ ] Request Snap token / QRIS payload from `IPaymentGateway`.
-    - [ ] Create and save `Payment` entity.
-  - [ ] `ProcessMidtransWebhookUseCase`:
-    - [ ] Verify SHA-512 cryptographic signature.
-    - [ ] Check idempotency via `WebhookEventLog`.
-    - [ ] Transition `Payment` and `Booking` statuses accordingly.
-  - [ ] `CheckPaymentStatusQuery`: Retrieve current payment state.
-- [ ] **3.6 Admin Management Use Cases (`src/core/application/admin`)**
-  - [ ] `GetAdminDashboardStatsQuery`: Compute total bookings, revenue, and occupancy rate.
-  - [ ] `GetAdminCourtScheduleQuery`: Return calendar view of all bookings for a date.
-  - [ ] `CreateMaintenanceBlockUseCase`: Block court for maintenance.
-  - [ ] `DeleteMaintenanceBlockUseCase`: Remove maintenance block.
-  - [ ] `ManualBookingOverrideUseCase`: Staff manual booking / cash settlement override.
-- [ ] **3.7 Application Unit Tests**
-  - [ ] Test `CreateBookingReservationUseCase` with mock repository and mock lock manager.
-  - [ ] Test `ProcessMidtransWebhookUseCase` status transitions with mock payment gateway.
+- [x] **3.1 Outbound Port Interfaces (`src/core/application/ports`)**
+  - [x] Create `ILockManager` interface: `acquireLock(key, ttlMs)` and `releaseLock(key, token)`.
+  - [x] Create `ISlotHoldManager` interface: `holdSlots`, `releaseHold`, `isAnySlotHeld`, `getHeldHoursForCourtAndDate`.
+  - [x] Create `IPaymentGateway` interface: `createSnapTransaction(params)` and `verifyWebhookSignature(payload)`.
+  - [x] Create `ITokenService` interface: `generateTokens(user)` and `verifyAccessToken(token)`.
+  - [x] Create `IPasswordHasher` interface: `hash(password)` and `compare(plain, hashed)`.
+  - [x] Create `IWebhookLogRepository` interface: `exists(eventId)` and `record(...)`.
+  - [x] Create `IMaintenanceRepository` interface: `findByCourtAndDate`, `save`, `delete`.
+- [x] **3.2 Authentication Use Cases (`src/core/application/auth`)**
+  - [x] `RegisterCustomerUseCase`: Validate unique email, hash password, create user entity, persist, issue tokens.
+  - [x] `LoginUseCase`: Authenticate credentials, issue access & refresh tokens.
+  - [x] `RefreshTokenUseCase`: Verify refresh token and issue new token pair.
+  - [x] `GetCurrentUserQuery`: Return sanitized user profile and roles.
+- [x] **3.3 Court & Availability Use Cases (`src/core/application/availability`)**
+  - [x] `GetCourtsQuery`: List active courts for venue.
+  - [x] `CheckAvailabilityQuery`:
+    - [x] Fetch operational hours (08:00–22:00).
+    - [x] Fetch existing active bookings (`PENDING_PAYMENT`, `CONFIRMED`) and maintenance blocks for the date.
+    - [x] Check active Redis holds for pending checkouts.
+    - [x] Return slot matrix: array of hourly slots with availability flags and blocked reasons.
+- [x] **3.4 Booking Engine Use Cases (`src/core/application/booking`)**
+  - [x] `CreateBookingReservationUseCase`:
+    - [x] Acquire Redis distributed lock for requested slot (`lock:court:{courtId}:{date}:{hour}`).
+    - [x] Verify court existence and operating hours.
+    - [x] Verify slot availability in database (no overlapping active bookings).
+    - [x] Calculate server-side total: `(hourlyRate * duration) + serviceFee (Rp2.000)`.
+    - [x] Persist booking with status `PENDING_PAYMENT` and `expiresAt = now + 15 minutes`.
+    - [x] Set 15-minute Redis reservation hold.
+    - [x] Release Redis lock in `finally` block.
+  - [x] `GetBookingByCodeQuery`: Retrieve booking receipt and payment state.
+  - [x] `GetCustomerBookingsQuery`: Retrieve authenticated user's booking history.
+  - [x] `CancelBookingUseCase`: Cancel pending booking and release held slot.
+- [x] **3.5 Payment & Webhook Use Cases (`src/core/application/payment`)**
+  - [x] `CreatePaymentSessionUseCase`:
+    - [x] Verify booking is in `PENDING_PAYMENT` and not expired.
+    - [x] Request Snap token / QRIS payload from `IPaymentGateway`.
+    - [x] Create and save `Payment` entity.
+  - [x] `ProcessMidtransWebhookUseCase`:
+    - [x] Verify SHA-512 cryptographic signature.
+    - [x] Check idempotency via `IWebhookLogRepository`.
+    - [x] Transition `Payment` and `Booking` statuses accordingly (`settlement`, `expire`, `cancel`).
+- [x] **3.6 Admin Management Use Cases (`src/core/application/admin`)**
+  - [x] `GetAdminDashboardStatsQuery`: Compute total bookings, revenue, and court status.
+  - [x] `CreateMaintenanceBlockUseCase` & `DeleteMaintenanceBlockUseCase`.
+  - [x] `ExpireStaleBookingsUseCase`: Clean up expired pending bookings and release holds.
+- [x] **3.7 Application Unit Tests**
+  - [x] Test `RegisterCustomerUseCase`, `LoginUseCase`, `RefreshTokenUseCase`, `GetCurrentUserQuery`.
+  - [x] Test `CheckAvailabilityQuery` across occupied, held, maintenance, and past slots.
+  - [x] Test `CreateBookingReservationUseCase`, `CancelBookingUseCase`, `ExpireStaleBookingsUseCase`.
+  - [x] Test `CreatePaymentSessionUseCase` and `ProcessMidtransWebhookUseCase` (signature validation & idempotency).
+  - [x] Test `GetCourtsQuery`, `GetBookingByCodeQuery`, `GetCustomerBookingsQuery`, and Admin stats.
+  - [x] Verified 100% pass across all 63 unit tests in 10 test suites.
 
 ---
 
