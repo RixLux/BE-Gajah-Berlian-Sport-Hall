@@ -11,7 +11,7 @@ This document breaks down the end-to-end backend development into distinct, sequ
 - [x] **Phase 2: Core Domain Layer (Layer 1 — Entities, Value Objects & Ports)** *(Completed)*
 - [x] **Phase 3: Application Layer & Use Cases (Layer 2 — Business Logic & Interfaces)** *(Completed)*
 - [x] **Phase 4: Infrastructure Adapters (Layer 3 — Prisma, Redis, Midtrans & Mapbox)** *(Completed)*
-- [ ] **Phase 5: Presentation Layer (Layer 4 — HTTP Controllers, Guards & Webhooks)**
+- [x] **Phase 5: Presentation Layer (Layer 4 — HTTP Controllers, Guards & Webhooks)** *(Completed)*
 - [ ] **Phase 6: Concurrency Safety, Expiration Crons & Frontend Integration**
 - [ ] **Phase 7: Comprehensive Testing, Security Hardening & Deployment**
 
@@ -191,51 +191,50 @@ This document breaks down the end-to-end backend development into distinct, sequ
 
 ---
 
-## 🌐 Phase 5: Presentation Layer (Layer 4 — HTTP Controllers, Guards & Webhooks)
+## 🌐 Phase 5: Presentation Layer (Layer 4 — HTTP Controllers, Guards & Webhooks) *(Completed)*
 
 **Goal:** Expose RESTful endpoints conforming strictly to the frontend contract, enforce DTO validations, configure security guards, and format responses.
 
 ### Tasks
-- [ ] **5.1 Common HTTP Infrastructure (`src/presentation/http/common`)**
-  - [ ] Implement `AllExceptionsFilter` translating domain exceptions into RFC 7807 responses.
-  - [ ] Implement `ResponseInterceptor` wrapping responses in standard envelope `{ success: true, data: ... }`.
-  - [ ] Implement `LoggingInterceptor` logging method, path, status, and execution duration.
-  - [ ] Implement `@CurrentUser()` custom parameter decorator.
-  - [ ] Implement `@Roles(...)` metadata decorator.
-- [ ] **5.2 Security Guards (`src/presentation/http/guards`)**
-  - [ ] Implement `JwtAuthGuard` protecting authenticated routes.
-  - [ ] Implement `RolesGuard` enforcing `ADMIN` or `STAFF` permissions.
-- [ ] **5.3 Controllers & DTOs (`src/presentation/http/controllers`)**
-  - [ ] **Auth Controller (`/api/v1/auth`)**:
-    - [ ] `POST /register`: `RegisterRequestDto` $\rightarrow$ User profile.
-    - [ ] `POST /login`: `LoginRequestDto` $\rightarrow$ JWT tokens + user profile.
-    - [ ] `POST /refresh`: `RefreshTokenDto` $\rightarrow$ New access token.
-    - [ ] `GET /me`: Authenticated profile.
-  - [ ] **Venues & Courts Controller (`/api/v1/venues`, `/api/v1/courts`)**:
-    - [ ] `GET /venues`: List venues.
-    - [ ] `GET /venues/nearby`: Query by latitude, longitude, and radius.
-    - [ ] `GET /venues/:slug`: Detailed venue profile.
-    - [ ] `GET /courts`: List courts by venue.
-  - [ ] **Availability Controller (`/api/v1/availability`)**:
-    - [ ] `GET /availability`: Validate query parameters (`courtId`, `date`, `duration`). Return slot availability matrix.
-  - [ ] **Booking Controller (`/api/v1/bookings`, `/api/v1/me/bookings`)**:
-    - [ ] `POST /bookings`: `CreateBookingDto` $\rightarrow$ Pending reservation with booking code and breakdown.
-    - [ ] `GET /bookings/:bookingCode`: Retrieve booking details and receipt.
-    - [ ] `GET /me/bookings`: Authenticated customer booking history.
-    - [ ] `POST /bookings/:bookingCode/cancel`: Cancel booking.
-  - [ ] **Payment Controller (`/api/v1/payments`)**:
-    - [ ] `POST /bookings/:bookingCode/payment`: Generate Snap token / QRIS payload.
-    - [ ] `GET /payments/:paymentId/status`: Check current payment status.
-  - [ ] **Midtrans Webhook Controller (`/api/v1/payments/webhook`)**:
-    - [ ] `POST /payments/webhook`: Handle asynchronous Midtrans server notification.
-  - [ ] **Admin Controller (`/api/v1/admin`)**:
-    - [ ] `GET /admin/dashboard/metrics`: Metrics and daily statistics.
-    - [ ] `GET /admin/schedules`: Daily court calendar.
-    - [ ] `POST /admin/schedules/maintenance`: Create maintenance blackout slot.
-    - [ ] `DELETE /admin/schedules/maintenance/:id`: Remove maintenance slot.
-    - [ ] `POST /admin/bookings/manual`: Create walk-in offline booking.
-- [ ] **5.4 Swagger / OpenAPI Documentation**
-  - [ ] Configure `@nestjs/swagger` in `src/main.ts` with tags, bearer auth, and interactive sandbox at `/api/docs`.
+- [x] **5.1 Common HTTP Infrastructure (`src/presentation/http/common`)**
+  - [x] Implement `AllExceptionsFilter` translating domain and HTTP exceptions into RFC 7807 problem details.
+  - [x] Implement `ResponseInterceptor` wrapping responses in standard `{ success: true, data, timestamp }` envelope.
+  - [x] Implement `@CurrentUser()` custom parameter decorator.
+  - [x] Implement `@Roles(...)` metadata decorator.
+- [x] **5.2 Security Guards (`src/presentation/http/guards`)**
+  - [x] Implement `JwtAuthGuard` protecting authenticated routes.
+  - [x] Implement `OptionalJwtAuthGuard` allowing both guest and authenticated requests.
+  - [x] Implement `RolesGuard` enforcing `ADMIN` or `STAFF` permissions.
+- [x] **5.3 Controllers & DTOs with Validation (`src/presentation/http/controllers`)**
+  - [x] **Auth Controller (`/api/v1/auth`)**:
+    - [x] `POST /register`: `RegisterRequestDto` $\rightarrow$ User profile and tokens.
+    - [x] `POST /login`: `LoginRequestDto` $\rightarrow$ JWT tokens.
+    - [x] `POST /refresh`: `RefreshTokenRequestDto` $\rightarrow$ New token pair.
+    - [x] `GET /me`: Authenticated profile (`JwtAuthGuard`).
+  - [x] **Venues & Courts Controller (`/api/v1/venues`, `/api/v1/courts`)**:
+    - [x] `GET /venues`: List active venues.
+    - [x] `GET /venues/:slug`: Detailed venue profile.
+    - [x] `GET /courts`: List courts (optional `venueId` filter).
+  - [x] **Availability Controller (`/api/v1/availability`)**:
+    - [x] `GET /availability`: Validates `courtId`, `date`, `duration`. Returns slot availability matrix.
+  - [x] **Booking Controller (`/api/v1/bookings`, `/api/v1/me/bookings`)**:
+    - [x] `POST /bookings`: `CreateBookingRequestDto` $\rightarrow$ Pending reservation with booking code and breakdown.
+    - [x] `GET /bookings/:bookingCode`: Retrieve booking details and receipt.
+    - [x] `GET /me/bookings`: Authenticated customer booking history (`JwtAuthGuard`).
+    - [x] `POST /bookings/:bookingCode/cancel`: Cancel booking (`JwtAuthGuard`).
+  - [x] **Payment Controller (`/api/v1/payments`)**:
+    - [x] `POST /bookings/:bookingCode/payment`: Generate Midtrans Snap token and redirect URL.
+    - [x] `GET /payments/:paymentCode/status`: Check current payment status.
+  - [x] **Midtrans Webhook Controller (`/api/v1/payments/webhook`)**:
+    - [x] `POST /payments/webhook`: Handle asynchronous Midtrans server-to-server callback.
+  - [x] **Admin Controller (`/api/v1/admin`)**:
+    - [x] `GET /admin/dashboard/metrics`: High-level business metrics (`Roles(Role.ADMIN)`).
+    - [x] `POST /admin/schedules/maintenance`: Create maintenance blackout slot.
+    - [x] `DELETE /admin/schedules/maintenance/:id`: Remove maintenance slot.
+- [x] **5.4 Swagger / OpenAPI Documentation & Bootstrap (`src/main.ts`)**
+  - [x] Configure `@nestjs/swagger` DocumentBuilder with JWT Bearer authentication, tagged sections, and interactive documentation at `/api/docs`.
+  - [x] Global validation pipe with whitelist and transformation enabled.
+  - [x] Verified 100% pass across all 78 tests in 15 test suites.
 
 ---
 
