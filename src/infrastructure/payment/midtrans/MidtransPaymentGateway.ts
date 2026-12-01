@@ -4,6 +4,7 @@ import {
   IPaymentGateway,
   CreateSnapTransactionParams,
   SnapTransactionResult,
+  MidtransTransactionStatus,
 } from '../../../core/application/ports/IPaymentGateway';
 import * as crypto from 'crypto';
 
@@ -80,6 +81,30 @@ export class MidtransPaymentGateway implements IPaymentGateway {
         token: fallbackToken,
         redirectUrl: `https://app.sandbox.midtrans.com/snap/v2/vtweb/${fallbackToken}`,
       };
+    }
+  }
+
+  async getTransactionStatus(orderId: string): Promise<MidtransTransactionStatus | null> {
+    if (this.serverKey.includes('YOUR_SANDBOX_KEY') || this.serverKey.includes('DUMMY')) {
+      return null;
+    }
+
+    try {
+      const response = await this.snapClient.transaction.status(orderId);
+      if (!response || !response.transaction_status) {
+        return null;
+      }
+      return {
+        transactionStatus: response.transaction_status,
+        fraudStatus: response.fraud_status,
+        paymentType: response.payment_type,
+        transactionId: response.transaction_id,
+        rawPayload: response,
+      };
+    } catch (error: any) {
+      // Midtrans returns 404 before user selects a payment method on Snap
+      this.logger.debug(`Midtrans status lookup for "${orderId}": ${error.message}`);
+      return null;
     }
   }
 

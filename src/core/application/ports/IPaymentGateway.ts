@@ -26,8 +26,17 @@ export interface SnapTransactionResult {
   redirectUrl: string;
 }
 
+export interface MidtransTransactionStatus {
+  transactionStatus: string;
+  fraudStatus?: string;
+  paymentType?: string;
+  transactionId?: string;
+  rawPayload?: Record<string, any>;
+}
+
 export interface IPaymentGateway {
   createSnapTransaction(params: CreateSnapTransactionParams): Promise<SnapTransactionResult>;
+  getTransactionStatus?(orderId: string): Promise<MidtransTransactionStatus | null>;
   verifyWebhookSignature(
     orderId: string,
     statusCode: string,
