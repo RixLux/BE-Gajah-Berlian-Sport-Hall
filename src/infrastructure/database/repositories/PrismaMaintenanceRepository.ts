@@ -35,6 +35,22 @@ export class PrismaMaintenanceRepository implements IMaintenanceRepository {
     }));
   }
 
+  async findAll(): Promise<MaintenanceBlockRecord[]> {
+    const records = await this.prisma.maintenanceBlock.findMany({
+      orderBy: [{ date: 'asc' }, { startHour: 'asc' }],
+    });
+
+    return records.map((r) => ({
+      id: r.id,
+      courtId: r.courtId,
+      date: r.date,
+      startHour: r.startHour,
+      endHour: r.endHour,
+      reason: r.reason,
+      createdAt: r.createdAt,
+    }));
+  }
+
   async save(record: MaintenanceBlockRecord): Promise<void> {
     await this.prisma.maintenanceBlock.upsert({
       where: { id: record.id },

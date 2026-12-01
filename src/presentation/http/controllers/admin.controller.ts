@@ -15,6 +15,8 @@ import { IBookingRepository, BOOKING_REPOSITORY } from '../../../core/domain/boo
 import { ICourtRepository, COURT_REPOSITORY } from '../../../core/domain/court/ports/ICourtRepository';
 import { IMaintenanceRepository, MAINTENANCE_REPOSITORY } from '../../../core/application/ports/IMaintenanceRepository';
 import { GetAdminDashboardStatsQuery } from '../../../core/application/admin/GetAdminDashboardStatsQuery';
+import { GetAdminBookingsQuery } from '../../../core/application/admin/GetAdminBookingsQuery';
+import { GetMaintenanceBlocksQuery } from '../../../core/application/admin/GetMaintenanceBlocksQuery';
 import { CreateMaintenanceBlockUseCase } from '../../../core/application/admin/CreateMaintenanceBlockUseCase';
 import { DeleteMaintenanceBlockUseCase } from '../../../core/application/admin/DeleteMaintenanceBlockUseCase';
 import { CreateMaintenanceRequestDto } from '../dtos/AdminRequests';
@@ -31,6 +33,8 @@ import * as crypto from 'crypto';
 @ApiBearerAuth()
 export class AdminController {
   private readonly getStatsQuery: GetAdminDashboardStatsQuery;
+  private readonly getBookingsQuery: GetAdminBookingsQuery;
+  private readonly getMaintenanceBlocksQuery: GetMaintenanceBlocksQuery;
   private readonly createMaintenanceUseCase: CreateMaintenanceBlockUseCase;
   private readonly deleteMaintenanceUseCase: DeleteMaintenanceBlockUseCase;
 
@@ -44,6 +48,14 @@ export class AdminController {
   ) {
     this.getStatsQuery = new GetAdminDashboardStatsQuery(
       this.bookingRepository,
+      this.courtRepository,
+    );
+    this.getBookingsQuery = new GetAdminBookingsQuery(
+      this.bookingRepository,
+      this.courtRepository,
+    );
+    this.getMaintenanceBlocksQuery = new GetMaintenanceBlocksQuery(
+      this.maintenanceRepository,
       this.courtRepository,
     );
     this.createMaintenanceUseCase = new CreateMaintenanceBlockUseCase(
@@ -61,6 +73,20 @@ export class AdminController {
   @ApiResponse({ status: 200, description: 'Metrics summary returned' })
   async getMetrics() {
     return this.getStatsQuery.execute();
+  }
+
+  @Get('bookings')
+  @ApiOperation({ summary: 'Retrieve all customer bookings for venue administration' })
+  @ApiResponse({ status: 200, description: 'List of all bookings returned' })
+  async listBookings() {
+    return this.getBookingsQuery.execute();
+  }
+
+  @Get('schedules/maintenance')
+  @ApiOperation({ summary: 'List all scheduled court maintenance blocks' })
+  @ApiResponse({ status: 200, description: 'List of maintenance blocks returned' })
+  async listMaintenance() {
+    return this.getMaintenanceBlocksQuery.execute();
   }
 
   @Post('schedules/maintenance')

@@ -12,6 +12,7 @@ export interface MaintenanceBlockRecord {
 
 export interface IMaintenanceRepository {
   findByCourtAndDate(courtId: string, date: Date): Promise<MaintenanceBlockRecord[]>;
+  findAll?(): Promise<MaintenanceBlockRecord[]>;
   save(record: MaintenanceBlockRecord): Promise<void>;
   delete(id: string): Promise<void>;
 }

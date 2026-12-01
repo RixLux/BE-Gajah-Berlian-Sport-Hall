@@ -62,7 +62,7 @@ export class PrismaPaymentRepository implements IPaymentRepository {
 
   async save(payment: Payment): Promise<void> {
     await this.prisma.payment.upsert({
-      where: { id: payment.id },
+      where: { bookingId: payment.bookingId },
       create: {
         id: payment.id,
         bookingId: payment.bookingId,
@@ -81,8 +81,11 @@ export class PrismaPaymentRepository implements IPaymentRepository {
         updatedAt: payment.updatedAt,
       },
       update: {
+        paymentCode: payment.paymentCode.value,
+        provider: payment.provider,
         paymentMethod: payment.paymentMethod,
         status: payment.status,
+        grossAmount: payment.grossAmount,
         midtransTransactionId: payment.midtransTransactionId,
         snapToken: payment.snapToken,
         snapRedirectUrl: payment.snapRedirectUrl,
